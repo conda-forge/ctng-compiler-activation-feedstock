@@ -1,7 +1,7 @@
 schema_version: 1
 
 context:
-  build_num: 4
+  build_num: 5
   gcc_version: ${{ gcc_version | default("16.2.0") }}
   gcc_major: ${{ (gcc_version | split("."))[0] | int }}
   default_skip: ${{ (target_platform == "win-64" and cross_target_platform != "win-64") or cross_target_platform == "linux-s390x" or s390x or ((cross_target_platform in ("linux-riscv64", "osx-64", "osx-arm64") or osx) and gcc_major|int < 15) or (riscv64 and gcc_major|int < 15) or (riscv64 and cross_target_platform in ("osx-64", "osx-arm64")) }}
@@ -62,6 +62,10 @@ outputs:
           then: gendef
         - if: osx and cross_target_platform in ("osx-64", "osx-arm64")
           then: sdkroot_env_${{ cross_target_platform }}
+      run_constraints:
+        # activation sets `python.build_config` in the cross file, which older versions reject
+        - if: target_platform != cross_target_platform and "linux" in cross_target_platform
+          then: meson >=1.10
       run_exports:
         strong:
           - libgcc >=${{ min_runtime_version }}
@@ -157,6 +161,10 @@ outputs:
         - libgcc-devel_${{ cross_target_platform }} ${{ gcc_version }}.*
         - if: osx and cross_target_platform in ("osx-64", "osx-arm64")
           then: sdkroot_env_${{ cross_target_platform }}
+      run_constraints:
+        # activation sets `python.build_config` in the cross file, which older versions reject
+        - if: target_platform != cross_target_platform and "linux" in cross_target_platform
+          then: meson >=1.10
       run_exports:
         strong:
           - libgcc >=${{ min_runtime_version }}
