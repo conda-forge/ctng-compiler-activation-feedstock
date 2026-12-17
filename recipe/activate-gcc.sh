@@ -165,23 +165,16 @@ if [ "@CONDA_BUILD_CROSS_COMPILATION@" = "1" ]; then
     echo "[properties]" >> "${CONDA_PREFIX}@LIBRARY_PREFIX@/meson_cross_file.txt"
     echo "needs_exe_wrapper = true" >> "${CONDA_PREFIX}@LIBRARY_PREFIX@/meson_cross_file.txt"
   fi
-  # Meson >=1.10 can read the details of the host python
-  # from its `build-details.json` (PEP 739, python >=3.14).
-  # Older versions of Meson fail on unknown options.
-  # macOS support needs https://github.com/mesonbuild/meson/pull/16441.
-  if [ "${CONDA_BUILD:-0}" = "1" ] && [ "@MESON_SYSTEM@" != "darwin" ]; then
-    _meson_record=$(find "${CONDA_PREFIX}/conda-meta" -name "meson-[0-9]*.json" 2>/dev/null | head -n 1 || true)
-    case "${_meson_record##*/}" in
-      "" | meson-0.* | meson-1.[0-9].*) ;;
-      *)
-        _build_details=$(find "${PREFIX}/lib" -maxdepth 2 -path "${PREFIX}/lib/python*/build-details.json" 2>/dev/null | head -n 1 || true)
-        if [ -n "${_build_details}" ]; then
-          echo "[built-in options]" >> "${CONDA_PREFIX}@LIBRARY_PREFIX@/meson_cross_file.txt"
-          echo "python.build_config = '${_build_details}'" >> "${CONDA_PREFIX}@LIBRARY_PREFIX@/meson_cross_file.txt"
-        fi
-        ;;
-    esac
-    unset _meson_record _build_details
+  # Meson >=1.10 (ensured by a run constraint in the recipe) can read the details of the
+  # host python from its `build-details.json` (PEP 739, python >=3.14).
+  # macOS support is waiting for https://github.com/mesonbuild/meson/pull/16441.
+  if [ "${CONDA_BUILD:-0}" = "1" ] && [ "@MESON_SYSTEM@" = "linux" ]; then
+    _build_details=$(find "${PREFIX}/lib" -maxdepth 2 -path "${PREFIX}/lib/python3*/build-details.json" 2>/dev/null | head -n 1 || true)
+    if [ -n "${_build_details}" ]; then
+      echo "[built-in options]" >> "${CONDA_PREFIX}@LIBRARY_PREFIX@/meson_cross_file.txt"
+      echo "python.build_config = '${_build_details}'" >> "${CONDA_PREFIX}@LIBRARY_PREFIX@/meson_cross_file.txt"
+    fi
+    unset _build_details
   fi
   # specify path to correct binaries from build (not host) environment,
   # which meson will not auto-discover (out of caution) if not told explicitly.

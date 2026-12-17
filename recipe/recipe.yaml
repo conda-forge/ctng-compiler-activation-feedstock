@@ -62,6 +62,10 @@ outputs:
           then: gendef
         - if: osx and cross_target_platform in ("osx-64", "osx-arm64")
           then: sdkroot_env_${{ cross_target_platform }}
+      run_constraints:
+        # activation sets `python.build_config` in the cross file, which older versions reject
+        - if: target_platform != cross_target_platform and "linux" in cross_target_platform
+          then: meson >=1.10
       run_exports:
         strong:
           - libgcc >=${{ min_runtime_version }}
@@ -157,6 +161,10 @@ outputs:
         - libgcc-devel_${{ cross_target_platform }} ${{ gcc_version }}.*
         - if: osx and cross_target_platform in ("osx-64", "osx-arm64")
           then: sdkroot_env_${{ cross_target_platform }}
+      run_constraints:
+        # activation sets `python.build_config` in the cross file, which older versions reject
+        - if: target_platform != cross_target_platform and "linux" in cross_target_platform
+          then: meson >=1.10
       run_exports:
         strong:
           - libgcc >=${{ min_runtime_version }}
